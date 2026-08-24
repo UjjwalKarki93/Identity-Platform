@@ -1,0 +1,4 @@
+name: identity-platform
+
+include:
+  - path: deploy/compose/docker-compose.yml

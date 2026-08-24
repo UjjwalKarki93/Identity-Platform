@@ -1,0 +1,2 @@
+# Dashboard JSON files will be added when the API and workers expose real metrics.
+# Do not add dashboards that invent application metrics.

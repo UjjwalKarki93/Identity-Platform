@@ -1,0 +1,56 @@
+## .NET
+**/bin/
+**/obj/
+**/out/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rtifacts/
+TestResults/
+*.trx
+*.coverage
+coverage/
+
+## NuGet
+*.nupkg
+**/packages/
+
+## Node
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+npm-debug.log*
+yarn-error.log*
+
+## Environment and secrets
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+*.key
+*.p12
+*.crt
+secrets/
+**/appsettings.*.local.json
+**/secrets.json
+
+## Docker
+docker-data/
+
+## OS / editor
+.DS_Store
+Thumbs.db
+.vs/
+.idea/
+*.swp
+*~
+
+## Logs
+*.log
+seq-data/

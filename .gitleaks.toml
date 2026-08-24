@@ -1,0 +1,14 @@
+title = gitleaks config
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = Allow local development placeholders, never real credentials
+paths = [
+  '''(.*)\.env\.example$''',
+  '''(.*)/docs/.*''',
+]
+regexes = [
+  '''identity-local-dev-only''',
+]
