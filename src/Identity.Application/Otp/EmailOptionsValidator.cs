@@ -2,6 +2,9 @@ using Microsoft.Extensions.Options;
 
 namespace Identity.Application.Otp;
 
+/// <summary>
+/// Validates <see cref="EmailOptions"/> at startup before any OTP email is sent.
+/// </summary>
 public sealed class EmailOptionsValidator : IValidateOptions<EmailOptions>
 {
     public ValidateOptionsResult Validate(string? name, EmailOptions options)
@@ -16,7 +19,7 @@ public sealed class EmailOptionsValidator : IValidateOptions<EmailOptions>
 
         if (string.IsNullOrWhiteSpace(options.Provider) || !EmailOptions.IsKnownProvider(options.Provider))
         {
-            errors.Add("Email:Provider must be Development, LogOnly, Smtp, AmazonSes, or Resend.");
+            errors.Add("Email:Provider must be Development, LogOnly, Smtp, Brevo, AmazonSes, or Resend.");
         }
 
         if (options.AllowPlaintextDevInbox && string.IsNullOrWhiteSpace(options.DevInboxPath))
@@ -28,7 +31,7 @@ public sealed class EmailOptionsValidator : IValidateOptions<EmailOptions>
         {
             if (string.IsNullOrWhiteSpace(options.Smtp.Host))
             {
-                errors.Add("Email:Smtp:Host is required when Email:Provider is Smtp, AmazonSes, or Resend.");
+                errors.Add("Email:Smtp:Host is required when Email:Provider uses SMTP (Smtp, Brevo, AmazonSes, Resend).");
             }
 
             if (options.Smtp.Port is < 1 or > 65535)

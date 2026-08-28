@@ -6,6 +6,10 @@ using Microsoft.Extensions.Options;
 
 namespace Identity.Infrastructure.Email;
 
+/// <summary>
+/// Development-only sender: logs metadata and optionally writes plaintext OTP to a local file.
+/// Linked from <see cref="EmailSenderFactory"/> when <c>Email:Provider=Development</c>.
+/// </summary>
 public sealed class DevelopmentEmailSender : IEmailSender
 {
     private readonly EmailOptions _options;
@@ -22,19 +26,12 @@ public sealed class DevelopmentEmailSender : IEmailSender
         _logger = logger;
     }
 
-    public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
+    public async Task SendAsync(EmailMessageDto message, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(message);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var host = EmailAddressHost.Of(message.To);
-        _logger.LogInformation(
-            "OTP email accepted for delivery. Event={Event} From={From} ToHost={ToHost} Subject={Subject} Provider={Provider}",
-            "OtpEmailAccepted",
-            _options.FromAddress,
-            host,
-            message.Subject,
-            _options.Provider);
+        LogAccepted(message);
 
         if (!CanWriteDevInbox())
         {
@@ -59,6 +56,15 @@ public sealed class DevelopmentEmailSender : IEmailSender
             path);
     }
 
+    private void LogAccepted(EmailMessageDto message) =>
+        _logger.LogInformation(
+            "OTP email accepted for delivery. Event={Event} From={From} ToHost={ToHost} Subject={Subject} Provider={Provider}",
+            "OtpEmailAccepted",
+            _options.FromAddress,
+            EmailAddressHost.Of(message.To),
+            message.Subject,
+            _options.Provider);
+
     private bool CanWriteDevInbox()
     {
         if (!_options.AllowPlaintextDevInbox)
@@ -75,10 +81,8 @@ public sealed class DevelopmentEmailSender : IEmailSender
                && _environment.IsDevelopment();
     }
 
-    private string InboxDirectory()
-    {
-        return Path.IsPathRooted(_options.DevInboxPath)
+    private string InboxDirectory() =>
+        Path.IsPathRooted(_options.DevInboxPath)
             ? _options.DevInboxPath
             : Path.GetFullPath(Path.Combine(_environment.ContentRootPath, _options.DevInboxPath));
-    }
 }

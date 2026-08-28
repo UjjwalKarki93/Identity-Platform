@@ -12,56 +12,32 @@ using Microsoft.Extensions.Options;
 
 namespace Identity.Application.Otp.Request;
 
-public sealed class RequestOtpHandler
+/// <summary>
+/// Handles OTP request: rate limits, creates challenge, enqueues encrypted delivery payload to outbox.
+/// Linkage: API endpoint → this handler → PostgreSQL + outbox → worker publishes RabbitMQ →
+/// <see cref="Delivery.OtpDeliveryProcessor"/>.
+/// </summary>
+public sealed class RequestOtpHandler(
+    IOtpGenerator generator,
+    IOtpHasher hasher,
+    IOtpPayloadProtector protector,
+    IOtpChallengeRepository challenges,
+    IUserLookup users,
+    IOutboxWriter outbox,
+    IUnitOfWork unitOfWork,
+    IOtpRateLimiter rateLimiter,
+    ISecurityAuditLogger audit,
+    IClock clock,
+    IOptions<OtpOptions> options,
+    OtpMetrics metrics,
+    ILogger<RequestOtpHandler> logger)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
-    private readonly IOtpGenerator _generator;
-    private readonly IOtpHasher _hasher;
-    private readonly IOtpPayloadProtector _protector;
-    private readonly IOtpChallengeRepository _challenges;
-    private readonly IUserLookup _users;
-    private readonly IOutboxWriter _outbox;
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IOtpRateLimiter _rateLimiter;
-    private readonly ISecurityAuditLogger _audit;
-    private readonly IClock _clock;
-    private readonly OtpOptions _options;
-    private readonly OtpMetrics _metrics;
-    private readonly ILogger<RequestOtpHandler> _logger;
-
-    public RequestOtpHandler(
-        IOtpGenerator generator,
-        IOtpHasher hasher,
-        IOtpPayloadProtector protector,
-        IOtpChallengeRepository challenges,
-        IUserLookup users,
-        IOutboxWriter outbox,
-        IUnitOfWork unitOfWork,
-        IOtpRateLimiter rateLimiter,
-        ISecurityAuditLogger audit,
-        IClock clock,
-        IOptions<OtpOptions> options,
-        OtpMetrics metrics,
-        ILogger<RequestOtpHandler> logger)
-    {
-        _generator = generator;
-        _hasher = hasher;
-        _protector = protector;
-        _challenges = challenges;
-        _users = users;
-        _outbox = outbox;
-        _unitOfWork = unitOfWork;
-        _rateLimiter = rateLimiter;
-        _audit = audit;
-        _clock = clock;
-        _options = options.Value;
-        _metrics = metrics;
-        _logger = logger;
-    }
+    private readonly OtpOptions _options = options.Value;
 
     public async Task<RequestOtpResult> Handle(RequestOtpCommand command, CancellationToken cancellationToken)
     {
@@ -71,13 +47,13 @@ public sealed class RequestOtpHandler
         activity?.SetTag("otp.purpose", command.Purpose.ToString());
 
         var purpose = command.Purpose.ToString();
-        _metrics.Request(purpose);
+        metrics.Request(purpose);
 
-        var limit = await _rateLimiter.TryConsumeRequestAsync(command.UserId, command.ClientIp, cancellationToken)
+        var limit = await rateLimiter.TryConsumeRequestAsync(command.UserId, command.ClientIp, cancellationToken)
             .ConfigureAwait(false);
         if (!limit.IsAllowed)
         {
-            _logger.LogInformation(
+            logger.LogInformation(
                 "OTP request rate limited. Event={Event} UserId={UserId} Purpose={Purpose} CorrelationId={CorrelationId}",
                 "OtpRequestRateLimited",
                 command.UserId,
@@ -90,15 +66,15 @@ public sealed class RequestOtpHandler
                 limit.RetryAfter);
         }
 
-        var now = _clock.UtcNow;
-        var target = await _users.FindByIdAsync(command.UserId, cancellationToken).ConfigureAwait(false);
+        var now = clock.UtcNow;
+        var target = await users.FindByIdAsync(command.UserId, cancellationToken).ConfigureAwait(false);
 
         if (target is null || !target.CanReceiveOtp)
         {
             // Equalize work with the success path: hashing is the expensive step.
-            _ = _hasher.Hash(_generator.Generate(_options.Length));
+            _ = hasher.Hash(generator.Generate(_options.Length));
 
-            await _audit.WriteAsync(
+            await audit.WriteAsync(
                     new SecurityAuditEvent(
                         OtpAuditEvents.Requested,
                         now,
@@ -109,9 +85,9 @@ public sealed class RequestOtpHandler
                         command.CorrelationId),
                     cancellationToken)
                 .ConfigureAwait(false);
-            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-            _logger.LogInformation(
+            logger.LogInformation(
                 "OTP request accepted. Event={Event} UserId={UserId} Purpose={Purpose} CorrelationId={CorrelationId}",
                 OtpAuditEvents.Requested,
                 command.UserId,
@@ -122,26 +98,26 @@ public sealed class RequestOtpHandler
         }
 
         var policy = new OtpPolicy(_options.Length, _options.Lifetime, _options.MaxVerificationAttempts);
-        var pending = await _challenges.GetPendingAsync(command.UserId, command.Purpose, cancellationToken)
+        var pending = await challenges.GetPendingAsync(command.UserId, command.Purpose, cancellationToken)
             .ConfigureAwait(false);
         foreach (var existing in pending)
         {
             existing.Invalidate(now);
         }
 
-        var code = _generator.Generate(_options.Length);
-        var hash = _hasher.Hash(code);
+        var code = generator.Generate(_options.Length);
+        var hash = hasher.Hash(code);
         var challenge = OtpChallenge.Create(command.UserId, command.Purpose, hash, now, policy);
-        await _challenges.AddAsync(challenge, cancellationToken).ConfigureAwait(false);
+        await challenges.AddAsync(challenge, cancellationToken).ConfigureAwait(false);
 
-        var payload = new OtpDeliveryPayload(
+        var payload = new OtpDeliveryPayloadDto(
             challenge.Id,
             challenge.UserId,
             purpose,
             target.Email,
-            _protector.Protect(code));
+            protector.Protect(code));
 
-        await _outbox.AddAsync(
+        await outbox.AddAsync(
                 new OutboxEnvelope(
                     Guid.NewGuid(),
                     OtpMessageTypes.DeliveryRequested,
@@ -151,7 +127,7 @@ public sealed class RequestOtpHandler
                 cancellationToken)
             .ConfigureAwait(false);
 
-        await _audit.WriteAsync(
+        await audit.WriteAsync(
                 new SecurityAuditEvent(
                     OtpAuditEvents.Requested,
                     now,
@@ -163,9 +139,9 @@ public sealed class RequestOtpHandler
                 cancellationToken)
             .ConfigureAwait(false);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        _logger.LogInformation(
+        logger.LogInformation(
             "OTP request accepted. Event={Event} ChallengeId={ChallengeId} UserId={UserId} Purpose={Purpose} CorrelationId={CorrelationId}",
             OtpAuditEvents.Requested,
             challenge.Id,

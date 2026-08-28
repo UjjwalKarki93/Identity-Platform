@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Identity.Api;
+using Identity.Api.Development;
 using Identity.Api.Endpoints.Otp;
 using Identity.Application.DependencyInjection;
 using Identity.Infrastructure.DependencyInjection;
@@ -26,13 +27,14 @@ ApplicationBootstrap.GuardedRun("Identity.Api", () =>
         {
             Title = "Identity API",
             Version = "v1",
-            Description = "OTP engine only. Login, JWT, MFA, passkeys, and OAuth are not implemented. Development Swagger sample userId 3fa85f64-5717-4562-b3fc-2c963f66afa6. Read OTP mail in Mailpit at http://localhost:8025."
+            Description = "OTP engine only. Development users: Swagger 3fa85f64-5717-4562-b3fc-2c963f66afa6, ujjwalkarki 22222222-2222-2222-2222-222222222222 (er.ujjwal2000@gmail.com). OTP email sent by worker via MailKit/Brevo SMTP."
         });
         options.SupportNonNullableReferenceTypes();
     });
 
     if (builder.Environment.IsDevelopment())
     {
+        builder.Services.AddScoped<DevelopmentUserSeedService>();
         builder.Services.AddHostedService<DevelopmentIdentitySeeder>();
     }
 

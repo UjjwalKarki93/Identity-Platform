@@ -9,8 +9,10 @@ using MimeKit;
 namespace Identity.Infrastructure.Email;
 
 /// <summary>
-/// Generic SMTP sender. Switch vendors by changing Email:Smtp host/credentials
-/// (Amazon SES SMTP, Resend SMTP, Gmail, etc.).
+/// Sends OTP email through SMTP using MailKit.
+/// Used for <c>Smtp</c>, <c>Brevo</c>, <c>AmazonSes</c>, and <c>Resend</c> providers
+/// (all share the same adapter; only <c>Email:Smtp</c> host/credentials differ).
+/// Called from <see cref="OtpDeliveryProcessor"/> via <see cref="ConfiguredEmailSender"/>.
 /// </summary>
 public sealed class SmtpEmailSender : IEmailSender
 {
@@ -23,16 +25,12 @@ public sealed class SmtpEmailSender : IEmailSender
         _logger = logger;
     }
 
-    public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
+    public async Task SendAsync(EmailMessageDto message, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(message);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var mime = new MimeMessage();
-        mime.From.Add(new MailboxAddress(_options.FromName, _options.FromAddress));
-        mime.To.Add(MailboxAddress.Parse(message.To));
-        mime.Subject = message.Subject;
-        mime.Body = new TextPart("plain") { Text = message.PlainTextBody };
+        var mime = BuildMimeMessage(message);
 
         using var client = new SmtpClient();
         try
@@ -71,5 +69,15 @@ public sealed class SmtpEmailSender : IEmailSender
                 _options.Provider);
             throw new InvalidOperationException("OTP email delivery failed.", ex);
         }
+    }
+
+    private MimeMessage BuildMimeMessage(EmailMessageDto message)
+    {
+        var mime = new MimeMessage();
+        mime.From.Add(new MailboxAddress(_options.FromName, _options.FromAddress));
+        mime.To.Add(MailboxAddress.Parse(message.To));
+        mime.Subject = message.Subject;
+        mime.Body = new TextPart("plain") { Text = message.PlainTextBody };
+        return mime;
     }
 }

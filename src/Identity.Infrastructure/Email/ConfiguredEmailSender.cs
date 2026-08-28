@@ -5,8 +5,8 @@ using Microsoft.Extensions.Options;
 namespace Identity.Infrastructure.Email;
 
 /// <summary>
-/// Selects the configured IEmailSender implementation. Add Amazon SES / Resend HTTP
-/// implementations later without changing application use cases.
+/// Application-facing email port implementation.
+/// Delegates to a concrete sender chosen by <see cref="EmailSenderFactory"/> from <c>Email:Provider</c>.
 /// </summary>
 public sealed class ConfiguredEmailSender : IEmailSender
 {
@@ -18,28 +18,9 @@ public sealed class ConfiguredEmailSender : IEmailSender
         LogOnlyEmailSender logOnly,
         SmtpEmailSender smtp)
     {
-        var settings = options.Value;
-        var provider = settings.Provider;
-        if (string.Equals(provider, EmailOptions.DevelopmentProvider, StringComparison.OrdinalIgnoreCase))
-        {
-            _inner = string.IsNullOrWhiteSpace(settings.Smtp.Host)
-                ? development
-                : new CompositeEmailSender(smtp, development);
-        }
-        else if (string.Equals(provider, EmailOptions.LogOnlyProvider, StringComparison.OrdinalIgnoreCase))
-        {
-            _inner = logOnly;
-        }
-        else if (EmailOptions.IsSmtpCompatible(provider))
-        {
-            _inner = smtp;
-        }
-        else
-        {
-            throw new InvalidOperationException($"Unsupported Email:Provider '{provider}'.");
-        }
+        _inner = EmailSenderFactory.Create(options.Value, development, logOnly, smtp);
     }
 
-    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken) =>
+    public Task SendAsync(EmailMessageDto message, CancellationToken cancellationToken) =>
         _inner.SendAsync(message, cancellationToken);
 }

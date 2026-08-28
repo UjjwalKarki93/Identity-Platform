@@ -94,7 +94,7 @@ dotnet run --project src/Identity.Workers/Identity.Workers.csproj
 - `/health` is process liveness, not dependency readiness.
 - `/metrics` is the OpenTelemetry Prometheus scrape endpoint (runtime + OTP counters).
 - Development `appsettings` send Serilog output to Seq at `http://localhost:5341`.
-- Development MailKit SMTP is Mailpit: SMTP `localhost:1025`, UI http://localhost:8025
+- Worker `Email:Provider` is `Brevo` (MailKit → `smtp-relay.brevo.com`). Set SMTP credentials via user secrets (see `.env.example`).
 
 ## OTP local testing
 
@@ -104,19 +104,25 @@ Apply migrations. In Development the API seeds OTP users (there is no registrati
 dotnet ef database update --project src/Identity.Infrastructure/Identity.Infrastructure.csproj --startup-project src/Identity.Api/Identity.Api.csproj
 ```
 
-Start API and workers. Request an OTP, then open **http://localhost:8025** — MailKit delivers there.
+Configure Brevo SMTP on the **worker** (once):
+
+```bash
+dotnet user-secrets set "Email:Smtp:UserName" "your-login@smtp-brevo.com" --project src/Identity.Workers/Identity.Workers.csproj
+dotnet user-secrets set "Email:Smtp:Password" "your-brevo-smtp-key" --project src/Identity.Workers/Identity.Workers.csproj
+```
+
+Start API and workers. Request an OTP — MailKit sends to the user's email inbox.
 
 Development users:
 
-| userId | email |
-|--------|-------|
-| `11111111-1111-1111-1111-111111111111` | `identity-otp-dev@yopmail.com` |
-| `3fa85f64-5717-4562-b3fc-2c963f66afa6` | `identity-otp-swagger@yopmail.com` |
-
-`Email:Provider` is `Smtp` (MailKit). Switch later by changing `Email:Smtp` (Gmail, Amazon SES SMTP, Resend SMTP) or by adding an HTTP sender. Do not enable `AllowPlaintextDevInbox` in Production.
+| userId | email | display name |
+|--------|-------|--------------|
+| `11111111-1111-1111-1111-111111111111` | `identity-otp-dev@yopmail.com` | identity-otp-dev |
+| `3fa85f64-5717-4562-b3fc-2c963f66afa6` | `identity-otp-swagger@yopmail.com` | identity-otp-swagger |
+| `22222222-2222-2222-2222-222222222222` | `er.ujjwal2000@gmail.com` | ujjwal kari |
 
 ```bash
-curl -s http://localhost:5080/api/otp/request -H "Content-Type: application/json" -d "{\"userId\":\"11111111-1111-1111-1111-111111111111\",\"purpose\":\"EmailVerification\"}"
+curl -s http://localhost:5080/api/otp/request -H "Content-Type: application/json" -d "{\"userId\":\"22222222-2222-2222-2222-222222222222\",\"purpose\":\"EmailVerification\"}"
 ```
 
 See [OTP architecture](../architecture/otp.md).

@@ -11,9 +11,7 @@ public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
             Environment.GetEnvironmentVariable("ConnectionStrings__PostgreSQL")
             ?? "Host=localhost;Port=5432;Database=identity;Username=identity;Password=identity-local-dev-only";
 
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseNpgsql(connectionString)
-            .Options;
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionString).Options;
 
         return new AppDbContext(options);
     }

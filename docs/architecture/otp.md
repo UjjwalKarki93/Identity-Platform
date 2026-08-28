@@ -120,7 +120,8 @@ After a process crash, ciphertext may remain in PostgreSQL until retention clean
 |----------|----------|
 | `Development` | Logs metadata. Writes `otp-dev-inbox/` when allowed. If `Email:Smtp:Host` is also set, sends SMTP as well. |
 | `LogOnly` | Logs metadata. No network send. |
-| `Smtp` | MailKit SMTP. Development uses local Mailpit (`localhost:1025`, UI `:8025`). |
+| `Smtp` | MailKit SMTP (generic). |
+| `Brevo` | MailKit SMTP to `smtp-relay.brevo.com`. |
 | `AmazonSes` | Same MailKit adapter; set `Email:Smtp` to the SES SMTP endpoint. Native SES HTTP can replace this later. |
 | `Resend` | Same MailKit adapter; set `Email:Smtp` to `smtp.resend.com`. Native Resend HTTP can replace this later. |
 

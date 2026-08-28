@@ -11,6 +11,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Identity.Application.Otp.Delivery;
 
+/// <summary>
+/// Worker use case: decrypt outbox payload and send OTP email.
+/// Linkage: RabbitMQ <c>OtpDeliveryConsumer</c> → this processor → <c>IEmailSender</c> (MailKit SMTP).
+/// </summary>
 public interface IOtpDeliveryProcessor
 {
     Task ProcessAsync(string messageId, string payload, CancellationToken cancellationToken);
@@ -66,7 +70,7 @@ public sealed class OtpDeliveryProcessor : IOtpDeliveryProcessor
 
         activity?.SetTag("otp.message_id", messageId);
 
-        var envelope = JsonSerializer.Deserialize<OtpDeliveryPayload>(payload, JsonOptions)
+        var envelope = JsonSerializer.Deserialize<OtpDeliveryPayloadDto>(payload, JsonOptions)
             ?? throw new InvalidOperationException("OTP delivery payload is invalid.");
 
         activity?.SetTag("otp.challenge_id", envelope.ChallengeId.ToString());
@@ -86,11 +90,8 @@ public sealed class OtpDeliveryProcessor : IOtpDeliveryProcessor
         try
         {
             var code = _protector.Unprotect(envelope.ProtectedCode);
-            var body = $"Your verification code is {code}. It expires soon. If you did not request this, ignore this message.";
-            await _email.SendAsync(
-                    new EmailMessage(envelope.Destination, "Your verification code", body),
-                    cancellationToken)
-                .ConfigureAwait(false);
+            var notification = OtpEmailComposer.Compose(envelope.Destination, code);
+            await _email.SendAsync(ToEmailMessage(notification), cancellationToken).ConfigureAwait(false);
 
             if (Enum.TryParse<OtpPurpose>(envelope.Purpose, ignoreCase: true, out var purpose))
             {
@@ -130,4 +131,7 @@ public sealed class OtpDeliveryProcessor : IOtpDeliveryProcessor
             throw;
         }
     }
+
+    private static EmailMessageDto ToEmailMessage(OtpEmailNotificationDto notification) =>
+        new(notification.To, notification.Subject, notification.PlainTextBody);
 }

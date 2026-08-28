@@ -130,7 +130,7 @@ public sealed class ResendOtpHandler
             policy);
         await _challenges.AddAsync(challenge, cancellationToken).ConfigureAwait(false);
 
-        var payload = new OtpDeliveryPayload(
+        var payload = new OtpDeliveryPayloadDto(
             challenge.Id,
             challenge.UserId,
             purpose,

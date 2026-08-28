@@ -46,7 +46,7 @@ Seq starts with `SEQ_FIRSTRUN_NOAUTHENTICATION=true` for local development only.
 | `ConnectionStrings:Redis` | `ConnectionStrings__Redis` | Redis endpoint |
 | `RabbitMq:Password` | `RabbitMq__Password` | AMQP password |
 | `Otp:PayloadProtectionKey` | `Otp__PayloadProtectionKey` | Base64 32-byte AES-GCM key for OTP delivery payloads |
-| `Email:Provider` | `Email__Provider` | `Development`, `LogOnly`, `Smtp`, `AmazonSes`, or `Resend` |
+| `Email:Provider` | `Email__Provider` | `Development`, `LogOnly`, `Smtp`, `Brevo`, `AmazonSes`, or `Resend` |
 | `Email:Smtp:Host` | `Email__Smtp__Host` | SMTP hostname. Development default is Mailpit `localhost` |
 | `Email:Smtp:Password` | `Email__Smtp__Password` | SMTP password or API key used as SMTP password |
 

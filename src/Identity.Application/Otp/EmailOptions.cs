@@ -1,11 +1,18 @@
 namespace Identity.Application.Otp;
 
+using Identity.Application.Common;
+
+/// <summary>
+/// Email delivery configuration bound from the <c>Email</c> configuration section.
+/// Consumed by Infrastructure senders (MailKit SMTP) and validated at startup.
+/// </summary>
 public sealed class EmailOptions
 {
     public const string SectionName = "Email";
     public const string DevelopmentProvider = "Development";
     public const string LogOnlyProvider = "LogOnly";
     public const string SmtpProvider = "Smtp";
+    public const string BrevoProvider = "Brevo";
     public const string AmazonSesProvider = "AmazonSes";
     public const string ResendProvider = "Resend";
 
@@ -23,7 +30,7 @@ public sealed class EmailOptions
 
     public string DevInboxPath { get; set; } = "otp-dev-inbox";
 
-    public SmtpOptions Smtp { get; set; } = new();
+    public SmtpOptionsDto Smtp { get; set; } = new();
 
     public static bool IsKnownProvider(string provider) =>
         string.Equals(provider, DevelopmentProvider, StringComparison.OrdinalIgnoreCase)
@@ -31,16 +38,20 @@ public sealed class EmailOptions
         || IsSmtpCompatible(provider);
 
     /// <summary>
-    /// Amazon SES and Resend expose SMTP. Native HTTP/SDK senders can replace this later
-    /// without changing IEmailSender.
+    /// Vendors that share the MailKit SMTP adapter (Brevo, Amazon SES SMTP, Resend SMTP, etc.).
+    /// Native HTTP/SDK senders can be added later without changing application use cases.
     /// </summary>
     public static bool IsSmtpCompatible(string provider) =>
         string.Equals(provider, SmtpProvider, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(provider, BrevoProvider, StringComparison.OrdinalIgnoreCase)
         || string.Equals(provider, AmazonSesProvider, StringComparison.OrdinalIgnoreCase)
         || string.Equals(provider, ResendProvider, StringComparison.OrdinalIgnoreCase);
 }
 
-public sealed class SmtpOptions
+/// <summary>
+/// SMTP connection settings for MailKit (<see cref="Infrastructure.Email.SmtpEmailSender"/>).
+/// </summary>
+public sealed class SmtpOptionsDto : DtoBase
 {
     public string Host { get; set; } = string.Empty;
 

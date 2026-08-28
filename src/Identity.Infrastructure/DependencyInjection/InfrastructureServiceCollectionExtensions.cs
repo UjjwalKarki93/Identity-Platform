@@ -69,6 +69,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<ISecurityAuditLogger, SecurityAuditLogger>();
         services.AddScoped<IDeliveryIdempotencyStore, DeliveryIdempotencyStore>();
+
+        // Email: Application defines IEmailSender; Infrastructure resolves MailKit SMTP / dev inbox / log-only.
         services.AddSingleton<DevelopmentEmailSender>();
         services.AddSingleton<LogOnlyEmailSender>();
         services.AddSingleton<SmtpEmailSender>();

@@ -1,5 +1,8 @@
 namespace Identity.Infrastructure.Email;
 
+/// <summary>
+/// Logging helper: returns only the domain part of an email address (never the local part).
+/// </summary>
 internal static class EmailAddressHost
 {
     public static string Of(string address)

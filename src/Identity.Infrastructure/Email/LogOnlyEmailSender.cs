@@ -5,6 +5,10 @@ using Microsoft.Extensions.Options;
 
 namespace Identity.Infrastructure.Email;
 
+/// <summary>
+/// No-op sender for tests and environments where email must not leave the process.
+/// Linked from <see cref="EmailSenderFactory"/> when <c>Email:Provider=LogOnly</c>.
+/// </summary>
 public sealed class LogOnlyEmailSender : IEmailSender
 {
     private readonly EmailOptions _options;
@@ -16,7 +20,7 @@ public sealed class LogOnlyEmailSender : IEmailSender
         _logger = logger;
     }
 
-    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
+    public Task SendAsync(EmailMessageDto message, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(message);
         cancellationToken.ThrowIfCancellationRequested();
