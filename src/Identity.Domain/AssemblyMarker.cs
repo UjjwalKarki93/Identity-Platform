@@ -1,6 +1,6 @@
 namespace Identity.Domain;
 
 /// <summary>
-/// Marker for the domain assembly. Identity entities and invariants will be added in a later phase.
+/// Marker for the domain assembly.
 /// </summary>
 public static class AssemblyMarker;

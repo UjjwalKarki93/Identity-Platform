@@ -9,7 +9,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "docker compose up failed"
 }
 
-$services = @("postgres", "redis", "rabbitmq", "seq", "prometheus", "grafana")
+$services = @("postgres", "redis", "rabbitmq", "seq", "prometheus", "grafana", "mailpit")
 foreach ($name in $services) {
     $container = "identity-$name"
     $health = docker inspect --format "{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}" $container
@@ -30,6 +30,7 @@ function Assert-HttpOk([string]$url) {
 $seqPort = if ($env:SEQ_HOST_PORT) { $env:SEQ_HOST_PORT } else { "5341" }
 $prometheusPort = if ($env:PROMETHEUS_HOST_PORT) { $env:PROMETHEUS_HOST_PORT } else { "9090" }
 $grafanaPort = if ($env:GRAFANA_HOST_PORT) { $env:GRAFANA_HOST_PORT } else { "3000" }
+$mailpitPort = if ($env:MAILPIT_UI_HOST_PORT) { $env:MAILPIT_UI_HOST_PORT } else { "8025" }
 $rabbitPort = if ($env:RABBITMQ_MANAGEMENT_HOST_PORT) { $env:RABBITMQ_MANAGEMENT_HOST_PORT } else { "15672" }
 
 Write-Host "Probing HTTP endpoints..."
@@ -37,5 +38,6 @@ Assert-HttpOk "http://127.0.0.1:${seqPort}/health"
 Assert-HttpOk "http://127.0.0.1:${prometheusPort}/-/healthy"
 Assert-HttpOk "http://127.0.0.1:${grafanaPort}/api/health"
 Assert-HttpOk "http://127.0.0.1:${rabbitPort}/"
+Assert-HttpOk "http://127.0.0.1:${mailpitPort}/live"
 
 Write-Host "Infrastructure smoke checks passed."

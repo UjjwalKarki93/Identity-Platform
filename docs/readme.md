@@ -38,9 +38,8 @@ authorization platform demonstrating:
 ## Architecture
 
 - [Authentication](architecture/authentication.md)
-- [Authorization](architecture/authorization.md)
-- [Sessions](architecture/sessions.md)
-- [Messaging](architecture/messaging.md)
+- [OTP](architecture/otp.md)
+- [Infrastructure](architecture/infrastructure.md)
 
 ## Authentication Flows
 
@@ -55,8 +54,8 @@ authorization platform demonstrating:
 ## Security
 
 - [Authentication Security](security/authentication-security.md)
-- [Token Security](security/token-security.md)
-- [Threat Model](security/threat-model.md)
+- [OTP Security](security/otp-security.md)
+- [Secrets and configuration](security/secrets-and-configuration.md)
 
 ## Architecture Decisions
 

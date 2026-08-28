@@ -1,6 +1,6 @@
 namespace Identity.Contracts;
 
 /// <summary>
-/// Marker for shared contracts. Integration events and public DTOs will be added in a later phase.
+/// Marker for shared contracts.
 /// </summary>
 public static class AssemblyMarker;

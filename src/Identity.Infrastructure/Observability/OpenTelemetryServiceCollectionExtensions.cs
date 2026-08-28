@@ -1,3 +1,4 @@
+using Identity.Application.Otp;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,12 +28,14 @@ public static class OpenTelemetryServiceCollectionExtensions
             {
                 tracing.AddAspNetCoreInstrumentation();
                 tracing.AddHttpClientInstrumentation();
+                tracing.AddSource(OtpInstrumentation.ActivitySourceName);
                 AddOtlpExporterIfConfigured(tracing, otlpEndpoint);
             })
             .WithMetrics(metrics =>
             {
                 metrics.AddAspNetCoreInstrumentation();
                 metrics.AddHttpClientInstrumentation();
+                metrics.AddMeter(OtpMetrics.MeterName);
                 metrics.AddPrometheusExporter();
                 AddOtlpExporterIfConfigured(metrics, otlpEndpoint);
             });

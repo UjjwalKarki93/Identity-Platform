@@ -2,7 +2,7 @@
 
 This folder documents security-related operations for the platform.
 
-Identity, authentication, authorization, and session management are **not implemented** in the infrastructure phase.
+Identity, authentication, authorization, and session management are **not implemented** except for the OTP engine (see [OTP security](otp-security.md)).
 
 Current controls:
 

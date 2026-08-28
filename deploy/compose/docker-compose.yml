@@ -15,7 +15,9 @@ services:
     ports:
       - "${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      # Postgres 18+ images store data under /var/lib/postgresql/<major>/docker.
+      # Mount the parent directory, not /var/lib/postgresql/data.
+      - postgres-data:/var/lib/postgresql
     networks:
       - identity-data
     healthcheck:
@@ -143,6 +145,22 @@ services:
       timeout: 10s
       retries: 10
       start_period: 30s
+
+  mailpit:
+    image: ${MAILPIT_IMAGE:-axllent/mailpit:v1.31.0}
+    container_name: identity-mailpit
+    <<: *restart-policy
+    ports:
+      - "${MAILPIT_SMTP_HOST_PORT:-1025}:1025"
+      - "${MAILPIT_UI_HOST_PORT:-8025}:8025"
+    networks:
+      - identity-data
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8025/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
 networks:
   identity-data:

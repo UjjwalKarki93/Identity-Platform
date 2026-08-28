@@ -51,6 +51,8 @@ docker compose down
 | RabbitMQ   | 5672      | AMQP                                       |
 | RabbitMQ   | 15672     | Management UI                              |
 | Seq        | 5341      | Structured logs                            |
+| Mailpit    | 1025      | Local SMTP for MailKit (no auth, no TLS)   |
+| Mailpit    | 8025      | Mailpit UI — read OTP emails here          |
 | Prometheus | 9090      | Metrics scraping                           |
 | Grafana    | 3000      | Dashboards; Prometheus datasource          |
 
@@ -73,8 +75,9 @@ Definitions in `deploy/compose/rabbitmq/definitions.json` create the messaging f
 | `identity.retry.requeue` | exchange | Re-publish after the wait queue TTL          |
 | `identity.dlx`           | exchange | Dead-letter ingress                          |
 | `identity.dead-letter`   | queue    | Terminal failed messages                     |
+| `identity.otp.delivery`  | queue    | OTP email delivery (DLX → retry)             |
 
-Business queues are not declared yet. Application queues should bind to `identity.app` or `identity.workers` and set `x-dead-letter-exchange` to `identity.retry` or `identity.dlx` as appropriate.
+Business queues: `identity.otp.delivery` is bound to `identity.workers` and `identity.retry.requeue` with routing key `otp.delivery`. Application queues should bind to `identity.app` or `identity.workers` and set `x-dead-letter-exchange` to `identity.retry` or `identity.dlx` as appropriate. See [OTP architecture](../architecture/otp.md).
 
 ## Running the API and workers on the host
 
@@ -86,10 +89,37 @@ dotnet run --project src/Identity.Workers/Identity.Workers.csproj
 ```
 
 - API: http://localhost:5080/health
+- Swagger UI (non-Production): http://localhost:5080/swagger
 - Workers: http://localhost:5081/health
 - `/health` is process liveness, not dependency readiness.
-- `/metrics` is the OpenTelemetry Prometheus scrape endpoint (runtime instrumentation only).
+- `/metrics` is the OpenTelemetry Prometheus scrape endpoint (runtime + OTP counters).
 - Development `appsettings` send Serilog output to Seq at `http://localhost:5341`.
+- Development MailKit SMTP is Mailpit: SMTP `localhost:1025`, UI http://localhost:8025
+
+## OTP local testing
+
+Apply migrations. In Development the API seeds OTP users (there is no registration API):
+
+```bash
+dotnet ef database update --project src/Identity.Infrastructure/Identity.Infrastructure.csproj --startup-project src/Identity.Api/Identity.Api.csproj
+```
+
+Start API and workers. Request an OTP, then open **http://localhost:8025** — MailKit delivers there.
+
+Development users:
+
+| userId | email |
+|--------|-------|
+| `11111111-1111-1111-1111-111111111111` | `identity-otp-dev@yopmail.com` |
+| `3fa85f64-5717-4562-b3fc-2c963f66afa6` | `identity-otp-swagger@yopmail.com` |
+
+`Email:Provider` is `Smtp` (MailKit). Switch later by changing `Email:Smtp` (Gmail, Amazon SES SMTP, Resend SMTP) or by adding an HTTP sender. Do not enable `AllowPlaintextDevInbox` in Production.
+
+```bash
+curl -s http://localhost:5080/api/otp/request -H "Content-Type: application/json" -d "{\"userId\":\"11111111-1111-1111-1111-111111111111\",\"purpose\":\"EmailVerification\"}"
+```
+
+See [OTP architecture](../architecture/otp.md).
 
 ## Frontend
 
@@ -119,6 +149,7 @@ Images are pinned in Compose (not `latest`):
 - `datalust/seq:2025.2.16202`
 - `prom/prometheus:v3.14.0`
 - `grafana/grafana:12.2.10`
+- `axllent/mailpit:v1.31.0`
 
 ## Container health versus application readiness
 

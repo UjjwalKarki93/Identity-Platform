@@ -1,6 +1,6 @@
 namespace Identity.Application;
 
 /// <summary>
-/// Marker for application use-cases. Authentication and identity workflows will be added in a later phase.
+/// Marker for the application assembly.
 /// </summary>
 public static class AssemblyMarker;

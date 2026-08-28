@@ -54,3 +54,7 @@ Thumbs.db
 ## Logs
 *.log
 seq-data/
+
+## OTP local development inbox (may contain plaintext codes)
+otp-dev-inbox/
+**/otp-dev-inbox/

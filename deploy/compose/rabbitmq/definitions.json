@@ -1,4 +1,29 @@
 {
+  "users": [
+    {
+      "name": "identity",
+      "password_hash": "90dcaIbT8z13GAo6tiJGaQyyvtjnR9pyHH4gq9pX2P/CoFvm",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": [
+        "administrator"
+      ],
+      "limits": {}
+    }
+  ],
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "permissions": [
+    {
+      "user": "identity",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
+  ],
   "exchanges": [
     {
       "name": "identity.app",
@@ -63,6 +88,16 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {}
+    },
+    {
+      "name": "identity.otp.delivery",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "identity.retry",
+        "x-dead-letter-routing-key": "otp.delivery"
+      }
     }
   ],
   "bindings": [
@@ -80,6 +115,22 @@
       "destination": "identity.dead-letter",
       "destination_type": "queue",
       "routing_key": "",
+      "arguments": {}
+    },
+    {
+      "source": "identity.workers",
+      "vhost": "/",
+      "destination": "identity.otp.delivery",
+      "destination_type": "queue",
+      "routing_key": "otp.delivery",
+      "arguments": {}
+    },
+    {
+      "source": "identity.retry.requeue",
+      "vhost": "/",
+      "destination": "identity.otp.delivery",
+      "destination_type": "queue",
+      "routing_key": "otp.delivery",
       "arguments": {}
     }
   ]

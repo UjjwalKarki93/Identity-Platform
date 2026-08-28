@@ -57,13 +57,13 @@ flowchart TD
 - **Serilog** writes structured logs to the console and, when `Seq:ServerUrl` is set, to Seq.
 - **OpenTelemetry** instruments ASP.NET Core and HttpClient. Metrics are exposed at `/metrics` for Prometheus. Traces/metrics are exported via OTLP only when `OpenTelemetry:OtlpEndpoint` is configured.
 - **Prometheus** scrapes itself. API and worker scrape jobs use empty file-based discovery (`deploy/monitoring/prometheus/sd/`) until those processes run in the Compose network.
-- **Grafana** is provisioned with Prometheus as the default datasource. No application dashboards are shipped because no application metrics exist yet.
+- **Grafana** is provisioned with Prometheus as the default datasource. OTP counters are exposed on `/metrics` when the API or workers run.
 
 ## Docker networks
 
 | Network                   | Members                                              |
 |---------------------------|------------------------------------------------------|
-| `identity-data`           | postgres, redis, rabbitmq, seq, prometheus           |
+| `identity-data`           | postgres, redis, rabbitmq, seq, prometheus, mailpit |
 | `identity-observability`  | seq, prometheus, grafana                             |
 
 Seq and Prometheus sit on both networks so future API/worker containers on `identity-data` can emit logs and be scraped without joining the Grafana network.
@@ -78,6 +78,7 @@ Seq and Prometheus sit on both networks so future API/worker containers on `iden
 | seq        | `datalust/seq:2025.2.16202`        | `seq-data`        | `GET /health`                        |
 | prometheus | `prom/prometheus:v3.14.0`          | `prometheus-data` | `GET /-/healthy`                     |
 | grafana    | `grafana/grafana:12.2.10`          | `grafana-data`    | `GET /api/health`                    |
+| mailpit    | `axllent/mailpit:v1.31.0`          | (none)            | `GET /live`                          |
 
 Restart policy is `unless-stopped`. Ports are configurable. Credentials come from environment variables; repository defaults are local-development placeholders only.
 
@@ -95,7 +96,7 @@ Secrets are not baked into images. Seq typically initializes `/data` as root ins
 
 ## Solution structure
 
-Clean architecture projects under `src/` and tests under `tests/`. `Identity.Infrastructure` currently registers observability only. Persistence and messaging clients will be added when identity use-cases exist.
+Clean architecture projects under `src/` and tests under `tests/`. `Identity.Infrastructure` registers observability plus the OTP persistence, Redis rate limiting, and RabbitMQ worker adapters. See [OTP architecture](otp.md).
 
 ## Health model
 
